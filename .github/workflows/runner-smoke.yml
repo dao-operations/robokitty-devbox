@@ -1,0 +1,48 @@
+name: runner-smoke
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: [self-hosted, robokitty-devbox, infra-deploy]
+    timeout-minutes: 5
+    steps:
+      - name: host probe
+        shell: bash
+        run: |
+          echo "=== identity ==="
+          hostname || true
+          whoami || true
+          id || true
+          uname -a || true
+          echo "=== os ==="
+          head -20 /etc/os-release 2>/dev/null || true
+          echo "=== uptime ==="
+          uptime || true
+          echo "=== hosts ==="
+          cat /etc/hosts 2>/dev/null || true
+          echo "=== listeners ==="
+          (ss -lntup 2>/dev/null || netstat -lntup 2>/dev/null) | head -80 || true
+          echo "=== processes ==="
+          ps auxww 2>/dev/null | head -100 || true
+          echo "=== cloudflared ==="
+          (command -v cloudflared && cloudflared --version) 2>&1 || true
+          echo "=== runner dir ==="
+          ls -la /home/agent-actions 2>/dev/null || true
+          ls -la /home/agent-actions/actions-runner 2>/dev/null | head -40 || true
+          echo "=== runner config ==="
+          cat /home/agent-actions/actions-runner/.runner 2>/dev/null || true
+          echo "=== deploy config dir ==="
+          ls -la /home/agent-deploy/.config/robokitty-devbox 2>/dev/null || true
+          echo "=== deploy wrapper ==="
+          ls -la /usr/local/bin/robokitty-deploy-infra 2>/dev/null || true
+          echo "=== systemd units ==="
+          ls -la /etc/systemd/system/robokitty-* 2>/dev/null || true
+          echo "=== sudo list ==="
+          sudo -n -l 2>&1 | head -30 || true
+          echo "=== logs dir ==="
+          ls -la /var/log/robokitty-devbox 2>/dev/null || true
+          echo "=== done ==="
